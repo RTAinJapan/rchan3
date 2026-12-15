@@ -1,0 +1,13 @@
+# テキストファイルは改行コードを LF に統一する (Windows の core.autocrlf 設定に関係なく LF でチェックアウト)
+* text=auto eol=lf
+
+# バイナリファイル
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary
