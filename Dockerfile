@@ -1,11 +1,11 @@
-FROM node:22-slim
+FROM node:26-slim
 
 WORKDIR /usr/src/app
 
 # Node.js App
 ENV NODE_ENV development
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 ## Bundle app source
 COPY . .

@@ -2,5 +2,5 @@ config
 node_modules
 npm-debug.log
 .gitignore
-.prettierrc
+build
 yarn.lock

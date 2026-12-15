@@ -29,3 +29,14 @@ npm run start
 ```bash
 npx dotenv -- npm run start
 ```
+
+## 開発
+
+- Node.js 26 / TypeScript 7
+
+```bash
+npm run devstart      # .envを読み込んでtsxで実行
+npm run build         # tscでビルド
+npm run lint          # oxlint
+npm run format        # oxfmtで整形 (チェックのみは format:check)
+```
