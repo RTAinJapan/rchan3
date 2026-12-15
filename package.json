@@ -1,36 +1,39 @@
 {
-    "name": "rchan3",
-    "version": "1.0.0",
-    "description": "",
-    "main": "index.js",
-    "dependencies": {
-        "axios": "^1.8.2",
-        "axios-cookiejar-support": "^5.0.5",
-        "cheerio": "^1.0.0",
-        "tough-cookie": "^5.1.2"
-    },
-    "devDependencies": {
-        "@types/axios": "^0.14.0",
-        "@types/node": "^22.13.9",
-        "@typescript-eslint/eslint-plugin": "^8.5.0",
-        "@typescript-eslint/parser": "^8.5.0",
-        "dotenv-cli": "^8.0.0",
-        "eslint": "^9.22.0",
-        "eslint-config-prettier": "^9.1.0",
-        "eslint-plugin-prettier": "^5.2.1",
-        "ts-node": "^10.9.2",
-        "tslib": "^2.8.1",
-        "typescript": "^5.8.2"
-    },
-    "scripts": {
-        "start": "node build/js/index.js",
-        "devstart": "dotenv -- ts-node --files src/js/index.ts",
-        "build": "tsc",
-        "lint": "eslint src/**/*.ts",
-        "docker:build": "docker buildx build . --platform linux/amd64,linux/arm64/v8 -t pasta04/rchan3:latest",
-        "docker:push": "docker buildx build . --platform linux/amd64,linux/arm64/v8 -t pasta04/rchan3:latest --push",
-        "docker:start": "docker-compose up -d",
-        "docker:bash": "docker exec -i -t rchan3 bash"
-    },
-    "license": "MIT"
+  "name": "rchan3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "",
+  "main": "build/js/index.js",
+  "engines": {
+    "node": ">=26"
+  },
+  "dependencies": {
+    "axios": "^1.8.2",
+    "axios-cookiejar-support": "^5.0.5",
+    "cheerio": "^1.0.0",
+    "tough-cookie": "^5.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "dotenv-cli": "^11.1.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "start": "node build/js/index.js",
+    "devstart": "dotenv -- tsx src/js/index.ts",
+    "build": "tsc",
+    "watch": "tsc -w",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "docker:build": "docker build -t ghcr.io/rtainjapan/rchan3:local .",
+    "docker:start": "docker compose up -d",
+    "docker:bash": "docker exec -i -t rchan3 bash"
+  },
+  "license": "MIT"
 }
