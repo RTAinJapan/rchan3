@@ -53,9 +53,9 @@ const main = async () => {
     await loginTracker();
 
     // 定期実行
-    checkAndApprove();
+    void checkAndApprove();
     setInterval(() => {
-      checkAndApprove();
+      void checkAndApprove();
     }, config.checkInterval);
   } catch (error) {
     console.error('何かエラーがあった');
@@ -134,5 +134,5 @@ const approveComment = async (pk: number, eventId: number) => {
 };
 
 (() => {
-  main();
+  void main();
 })();
