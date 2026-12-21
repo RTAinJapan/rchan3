@@ -19,34 +19,34 @@ type Config = {
   anonymousName: string;
 };
 
-type V1SearchAllComment = {
-  /** @example 'tracker.donation' */
-  model: string;
-  pk: number;
-  fields: {
-    donor: number;
-    event: number;
-    domain: 'PAYPAL';
-    transactionstate: 'COMPLETED';
-    readstate: 'PENDING';
-    commentstate: 'PENDING';
-    amount: number;
-    currency: 'JPY';
-    /** @example '2021-12-29T15:42:29.238Z' */
-    timereceived: string;
-    comment: string;
-    commentlanguage: 'un';
-    pinned: boolean;
-    /** @example 'https://tracker.rtain.jp/donation/7709' */
-    canonical_url: string;
-    public: string;
-    /** @example 'ぱすた' */
-    donor__alias: string;
-    donor__alias_num: number;
-    donor__visibility: 'ALIAS';
-    /** @example 'https://tracker.rtain.jp/donor/3660' */
-    donor__canonical_url: string;
-    /** @example 'ぱすた' */
-    donor__public: string;
-  };
+/** Tracker API v2 のページ分割された一覧 */
+type V2Page<T> = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+};
+
+/** Tracker API v2 の寄付（/api/v2/events/<id>/donations/unprocessed/ の要素） */
+type V2Donation = {
+  /** @example 'donation' */
+  type: string;
+  id: number;
+  /** 匿名の寄付は '(Anonymous)' */
+  donor_name?: string;
+  domain: string;
+  /** @example 'COMPLETED' */
+  transactionstate: string;
+  /** @example 'PENDING' */
+  readstate: string;
+  /** @example 'PENDING' */
+  commentstate: string;
+  amount: number;
+  currency: string;
+  /** @example '2025-12-29T16:19:34.589834+09:00' */
+  timereceived: string;
+  /** コメントを見る権限が無いと含まれない（そのときは承認しない） */
+  comment?: string;
+  commentlanguage: string;
+  pinned: boolean;
 };
