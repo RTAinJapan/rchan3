@@ -2,6 +2,9 @@
 
 Donation Trackerで匿名のコメント無し寄付を自動承認する
 
+Tracker の API v2 を使う（未処理の寄付を `/api/v2/events/<イベントID>/donations/unprocessed/` で取り、
+`PATCH /api/v2/donations/<id>/approve_comment/` で承認する）。認証は管理画面へのログインで得たセッションと CSRF トークン。
+
 ## Config
 
 - 環境変数に以下を指定
@@ -12,7 +15,7 @@ TRACKER_URL=Donation TrackerのURL
 TRACKER_USERNAME=Trackerの作業ユーザ名
 TRACKER_PASSWORD=Trackerの作業ユーザパスワード
 TRACKER_EVENT_ID=TrackerのイベントID
-TRACKER_ANONYMOUSENAME=匿名寄付の際に入る名前
+TRACKER_ANONYMOUSENAME=匿名寄付の際に入る名前（API v2 が返す "(Anonymous)" は設定に関わらず匿名として扱う）
 CHECK_INTERVAL=チェック間隔(ミリ秒)
 ```
 
