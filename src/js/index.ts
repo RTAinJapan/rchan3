@@ -99,12 +99,23 @@ const loginTracker = async () => {
 };
 
 /**
- * Tracker API v2 の一覧応答から要素を取り出す（ページ分割されていてもいなくても受け付ける）
+ * 未処理の寄付を全ページ読む（1 ページは最大 500 件）。
+ * 名前ありのコメント無し寄付など、このツールが処理しない寄付も一覧に残り続けるため、
+ * 1 ページ目だけだと匿名の寄付が後ろのページに押し出されて処理されなくなる
  */
-const listOf = <T>(data: T[] | V2Page<T>): T[] => {
-  if (Array.isArray(data)) return data;
-  if (data && Array.isArray(data.results)) return data.results;
-  throw new Error('なんか変です');
+const fetchUnprocessed = async (): Promise<V2Donation[]> => {
+  // イベントで絞るには入れ子のパスを使う（/api/v2/donations/?event_id= は絞り込まれない）
+  const base = `${config.trackerUrl}/api/v2/events/${config.eventId}/donations/unprocessed/`;
+  const all: V2Donation[] = [];
+  for (;;) {
+    const url = all.length > 0 ? `${base}?offset=${all.length}` : base;
+    console.log(`GET ${url}`);
+    const data = (await client.get<V2Donation[] | V2Page<V2Donation>>(url, { headers: { Accept: 'application/json' } })).data;
+    if (Array.isArray(data)) return data;
+    if (!data || !Array.isArray(data.results)) throw new Error('なんか変です');
+    all.push(...data.results);
+    if (!data.next || data.results.length === 0 || all.length >= data.count) return all;
+  }
 };
 
 /**
@@ -113,16 +124,21 @@ const listOf = <T>(data: T[] | V2Page<T>): T[] => {
  */
 const isAnonymous = (donorName: string | undefined): boolean => donorName === config.anonymousName || donorName === V2_ANONYMOUS_NAME;
 
+/**
+ * 自動承認の対象か。Tracker はコメントが空の寄付を保存時に commentstate=ABSENT にするので、
+ * コメント無しの寄付は ABSENT で来る（念のため PENDING も対象にする）。
+ * 読み上げ判断が済んでいない（readstate=PENDING）ものだけを承認する
+ */
+const isTarget = (item: V2Donation): boolean =>
+  isAnonymous(item.donor_name) && item.comment === '' && (item.commentstate === 'ABSENT' || item.commentstate === 'PENDING') && item.readstate === 'PENDING';
+
 const checkAndApprove = async () => {
-  // v2 の未処理寄付（コメントの審査待ち・読み上げ判断待ち）。イベントで絞るには入れ子のパスを使う
-  const checkUrl = `${config.trackerUrl}/api/v2/events/${config.eventId}/donations/unprocessed/`;
-  console.log(`GET ${checkUrl}`);
-  const res1 = listOf((await client.get<V2Donation[] | V2Page<V2Donation>>(checkUrl, { headers: { Accept: 'application/json' } })).data);
+  const res1 = await fetchUnprocessed();
   console.log(`レスポンス件数：${res1.length}`);
   // console.log(JSON.stringify(res1, null, '  '));
 
   for (const item of res1) {
-    if (isAnonymous(item.donor_name) && item.comment === '' && item.commentstate === 'PENDING') {
+    if (isTarget(item)) {
       await approveComment(item.id);
     }
   }
@@ -138,8 +154,9 @@ const csrfToken = async (): Promise<string> => {
 
 /**
  * 寄付コメントをApproveする。
- * v2 の approve_comment はコメントを承認済み・読み上げ対象外（readstate=IGNORED）にする
- * （v1 の edit で commentstate=APPROVED / readstate=IGNORED を送っていたのと同じ結果）
+ * v2 の approve_comment は readstate=IGNORED（読み上げ対象外）・commentstate=APPROVED にする
+ * （v1 の edit で送っていたのと同じ。コメントが空なら保存時に commentstate は ABSENT に戻る）。
+ * これで未処理の一覧から外れる。作業ユーザーには tracker.change_donation の権限が要る
  * @param id 寄付の id
  */
 const approveComment = async (id: number) => {
