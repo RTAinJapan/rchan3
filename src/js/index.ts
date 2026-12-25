@@ -11,6 +11,15 @@ let config: Config;
 /** v2 が匿名の寄付者名として返す値 */
 const V2_ANONYMOUS_NAME = '(Anonymous)';
 
+/** 停止時に送信中の承認を待つ上限（ミリ秒）。docker stop が SIGKILL を送るまでの既定 10 秒より短くする */
+const SHUTDOWN_TIMEOUT = 8 * 1000;
+
+/** 停止処理に入ったか */
+let isShuttingDown = false;
+
+/** 送信中の承認リクエスト */
+const pendingApprovals = new Set<Promise<void>>();
+
 /**
  * 環境変数から設定値を取得
  * @returns config
@@ -138,8 +147,16 @@ const checkAndApprove = async () => {
   // console.log(JSON.stringify(res1, null, '  '));
 
   for (const item of res1) {
+    // 停止処理に入ったら新しい承認は始めない（残りは次回起動時に処理される）
+    if (isShuttingDown) return;
     if (isTarget(item)) {
-      await approveComment(item.id);
+      const approval = approveComment(item.id);
+      pendingApprovals.add(approval);
+      try {
+        await approval;
+      } finally {
+        pendingApprovals.delete(approval);
+      }
     }
   }
 };
@@ -171,6 +188,28 @@ const approveComment = async (id: number) => {
   });
 };
 
+/**
+ * SIGTERM（docker stop）/ SIGINT（Ctrl+C）で正常終了する。
+ * 送信中の承認があれば完了を待つ。一覧の取得などの読み取りは待たずに打ち切る
+ */
+const shutdown = async (signal: NodeJS.Signals) => {
+  // npm 経由の Ctrl+C では同じシグナルが 2 回届くことがある
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`${signal} を受信したので停止する`);
+
+  setTimeout(() => {
+    console.error('送信中の承認が終わらないので強制終了する');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT);
+
+  await Promise.all(pendingApprovals);
+  console.log('停止完了');
+  process.exit(0);
+};
+
 (() => {
+  process.on('SIGTERM', (signal) => void shutdown(signal));
+  process.on('SIGINT', (signal) => void shutdown(signal));
   void main();
 })();
